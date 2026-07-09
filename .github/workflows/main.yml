@@ -8,6 +8,7 @@ jobs:
     runs-on: windows-latest
 
     steps:
+
     - name: تفعيل Remote Desktop
       run: |
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
@@ -17,13 +18,15 @@ jobs:
         net user mohammed999 Mohammed@1234 /add
         net localgroup administrators mohammed999 /add
 
+
     - name: تثبيت Google Chrome
       run: |
         Invoke-WebRequest "https://dl.google.com/chrome/install/latest/chrome_installer.exe" -OutFile "chrome_installer.exe"
         Start-Process ".\chrome_installer.exe" -Args "/silent /install" -Wait
         Remove-Item "chrome_installer.exe"
 
-    - name: تشغيل Pinggy وتحديث الرابط كل ساعة لمدة 6 ساعات
+
+    - name: تشغيل Pinggy وتغيير الرابط كل ساعة لمدة 6 ساعات
       shell: bash
       run: |
         echo "🔐 معلومات الاتصال بـ Remote Desktop:"
@@ -31,9 +34,10 @@ jobs:
         echo "🔑 كلمة المرور: Mohammed@1234"
 
         for i in {1..6}; do
+
           echo ""
           echo "==============================="
-          echo "🔄 رابط Pinggy رقم $i من 6"
+          echo "🔄 إنشاء رابط Pinggy رقم $i من 6"
           echo "==============================="
 
           rm -f pinggy_log.txt
@@ -42,23 +46,27 @@ jobs:
           -R0:localhost:3389 \
           -o StrictHostKeyChecking=no \
           -o ServerAliveInterval=30 \
-          6PJwxLEUlPO+tcp@eu.free.pinggy.io \
-          > pinggy_log.txt 2>&1 &
+          6PJwxLEUlPO+tcp@eu.free.pinggy.io 2>&1 | tee pinggy_log.txt &
 
           PID=$!
 
-          sleep 10
+          echo "⏳ انتظار إنشاء الرابط..."
+          sleep 15
 
           echo "🌐 رابط الاتصال:"
-          grep -i "tcp://" pinggy_log.txt || echo "❌ لم يتم العثور على الرابط"
+          grep -i "tcp://" pinggy_log.txt || grep -i "pinggy" pinggy_log.txt
 
-          echo "⏳ يعمل لمدة ساعة..."
+          echo ""
+          echo "⏰ الرابط سيبقى لمدة ساعة..."
+
           sleep 3600
 
-          echo "🔌 إعادة إنشاء الرابط..."
+          echo "🔌 إغلاق الرابط القديم وإنشاء رابط جديد..."
           kill $PID || true
 
           sleep 5
+
         done
 
-        echo "✅ انتهت مدة 6 ساعات"
+        echo ""
+        echo "✅ انتهت مدة التشغيل (6 ساعات)."
