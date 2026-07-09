@@ -1,6 +1,6 @@
 name: RDP via Pinggy
 
-on: 
+on:
   workflow_dispatch:
 
 jobs:
@@ -13,24 +13,52 @@ jobs:
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
         Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 1
+
         net user mohammed999 Mohammed@1234 /add
         net localgroup administrators mohammed999 /add
+
     - name: تثبيت Google Chrome
       run: |
         Invoke-WebRequest "https://dl.google.com/chrome/install/latest/chrome_installer.exe" -OutFile "chrome_installer.exe"
         Start-Process ".\chrome_installer.exe" -Args "/silent /install" -Wait
         Remove-Item "chrome_installer.exe"
-    - name: تشغيل Pinggy عبر SSH وطباعة رابط الاتصال
+
+    - name: تشغيل Pinggy وتحديث الرابط كل ساعة لمدة 6 ساعات
       shell: bash
       run: |
         echo "🔐 معلومات الاتصال بـ Remote Desktop:"
         echo "👤 المستخدم: mohammed999"
         echo "🔑 كلمة المرور: Mohammed@1234"
-        echo "⏳ جاري إنشاء نفق Pinggy..."
-        
-        ssh -p 443 -R0:localhost:3389 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 6PJwxLEUlPO+tcp@eu.free.pinggy.io | tee pinggy_log.txt &
-        sleep 10
-        echo "🌐 رابط الاتصال:"
-        grep -i "tcp://" pinggy_log.txt || echo "❌ لم يتم العثور على رابط."
-        echo "🕒 سيتم الإبقاء على الاتصال لمدة ساعة (60 دقيقة)..."
-         sleep 3600000
+
+        for i in {1..6}; do
+          echo ""
+          echo "==============================="
+          echo "🔄 رابط Pinggy رقم $i من 6"
+          echo "==============================="
+
+          rm -f pinggy_log.txt
+
+          ssh -p 443 \
+          -R0:localhost:3389 \
+          -o StrictHostKeyChecking=no \
+          -o ServerAliveInterval=30 \
+          6PJwxLEUlPO+tcp@eu.free.pinggy.io \
+          > pinggy_log.txt 2>&1 &
+
+          PID=$!
+
+          sleep 10
+
+          echo "🌐 رابط الاتصال:"
+          grep -i "tcp://" pinggy_log.txt || echo "❌ لم يتم العثور على الرابط"
+
+          echo "⏳ يعمل لمدة ساعة..."
+          sleep 3600
+
+          echo "🔌 إعادة إنشاء الرابط..."
+          kill $PID || true
+
+          sleep 5
+        done
+
+        echo "✅ انتهت مدة 6 ساعات"
