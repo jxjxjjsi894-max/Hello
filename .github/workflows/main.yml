@@ -1,6 +1,6 @@
 name: RDP via Pinggy
 
-on:
+on: 
   workflow_dispatch:
 
 jobs:
@@ -8,65 +8,30 @@ jobs:
     runs-on: windows-latest
 
     steps:
-
     - name: تفعيل Remote Desktop
       run: |
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
         Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
         Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 1
-
         net user mohammed999 Mohammed@1234 /add
         net localgroup administrators mohammed999 /add
-
-
     - name: تثبيت Google Chrome
       run: |
         Invoke-WebRequest "https://dl.google.com/chrome/install/latest/chrome_installer.exe" -OutFile "chrome_installer.exe"
         Start-Process ".\chrome_installer.exe" -Args "/silent /install" -Wait
         Remove-Item "chrome_installer.exe"
-
-
-    - name: تشغيل Pinggy وتغيير الرابط كل ساعة لمدة 6 ساعات
+    - name: تشغيل Pinggy عبر SSH وطباعة رابط الاتصال
       shell: bash
       run: |
         echo "🔐 معلومات الاتصال بـ Remote Desktop:"
         echo "👤 المستخدم: mohammed999"
         echo "🔑 كلمة المرور: Mohammed@1234"
-
-        for i in {1..6}; do
-
-          echo ""
-          echo "==============================="
-          echo "🔄 إنشاء رابط Pinggy رقم $i من 6"
-          echo "==============================="
-
-          rm -f pinggy_log.txt
-
-          ssh -p 443 \
-          -R0:localhost:3389 \
-          -o StrictHostKeyChecking=no \
-          -o ServerAliveInterval=30 \
-          6PJwxLEUlPO+tcp@eu.free.pinggy.io 2>&1 | tee pinggy_log.txt &
-
-          PID=$!
-
-          echo "⏳ انتظار إنشاء الرابط..."
-          sleep 15
-
-          echo "🌐 رابط الاتصال:"
-          grep -i "tcp://" pinggy_log.txt || grep -i "pinggy" pinggy_log.txt
-
-          echo ""
-          echo "⏰ الرابط سيبقى لمدة ساعة..."
-
-          sleep 3600
-
-          echo "🔌 إغلاق الرابط القديم وإنشاء رابط جديد..."
-          kill $PID || true
-
-          sleep 5
-
-        done
-
-        echo ""
-        echo "✅ انتهت مدة التشغيل (6 ساعات)."
+        echo "⏳ جاري إنشاء نفق Pinggy..."
+        
+        ssh -p 443 -R0:localhost:3389 -o StrictHostKeyChecking=no -o ServerAliveInterval=30 6PJwxLEUlPO+tcp@eu.free.pinggy.io | tee pinggy_log.txt &
+        sleep 10
+        echo "🌐 رابط الاتصال:"
+        grep -i "tcp://" pinggy_log.txt || echo "❌ لم يتم العثور على رابط."
+        echo "🕒 سيتم الإبقاء على الاتصال لمدة ساعة (60 دقيقة)..."
+         sleep 3600000
+         
